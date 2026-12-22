@@ -25,14 +25,22 @@ const {
 	<body>
 		<header class="navbar">
 			<nav aria-label="Primary navigation">
-				<a href="#hero">Home</a>
-				<a href="#projects">Projects</a>
-				<a href="#experience">Experience</a>
-				<a href="#about">About</a>
-				<a href="#contact">Contact</a>
+				<a href="#hero" data-section="hero">Home</a>
+				<a href="#projects" data-section="projects">Projects</a>
+				<a href="#experience" data-section="experience">Experience</a>
+				<a href="#about" data-section="about">About</a>
+				<a href="#contact" data-section="contact">Contact</a>
 				<a class="cv-link" href="/CV.pdf" download>Download CV</a>
 			</nav>
 		</header>
+
+		<nav class="rail" aria-label="Page sections">
+			<a href="#hero" data-section="hero"><span class="rail-label">Home</span><span class="rail-dot" aria-hidden="true"></span></a>
+			<a href="#projects" data-section="projects"><span class="rail-label">Projects</span><span class="rail-dot" aria-hidden="true"></span></a>
+			<a href="#experience" data-section="experience"><span class="rail-label">Experience</span><span class="rail-dot" aria-hidden="true"></span></a>
+			<a href="#about" data-section="about"><span class="rail-label">About</span><span class="rail-dot" aria-hidden="true"></span></a>
+			<a href="#contact" data-section="contact"><span class="rail-label">Contact</span><span class="rail-dot" aria-hidden="true"></span></a>
+		</nav>
 
 		<main>
 			<slot />

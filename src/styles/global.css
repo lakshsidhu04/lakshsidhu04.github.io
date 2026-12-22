@@ -8,6 +8,8 @@
 	--muted: #6f6b63;
 	--line: #d8d2c6;
 	--accent: #b5422b;
+	--hit: #277a5b;
+	--miss: #b5422b;
 	--font-serif: 'Instrument Serif', Georgia, serif;
 	--font-sans: 'IBM Plex Sans', system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -25,6 +27,8 @@ html {
 		--muted: #b4afa5;
 		--line: #3a3732;
 		--accent: #ff8d73;
+		--hit: #72c5a5;
+		--miss: #ff8d73;
 		color-scheme: dark;
 	}
 }
@@ -68,6 +72,10 @@ body {
 	text-decoration: none;
 }
 
+.navbar a.active:not(.cv-link) {
+	color: var(--accent);
+}
+
 .navbar .cv-link {
 	padding: 0.45rem 0.75rem;
 	border: 1px solid var(--accent);
@@ -78,6 +86,83 @@ body {
 .navbar .cv-link:hover {
 	background: var(--accent);
 	color: var(--bg);
+}
+
+.rail {
+	--progress: 0;
+	position: fixed;
+	top: 50%;
+	right: clamp(1rem, 3vw, 3rem);
+	z-index: 5;
+	display: grid;
+	gap: 0.85rem;
+	transform: translateY(-50%);
+}
+
+.rail::before,
+.rail::after {
+	position: absolute;
+	top: 0.4375rem;
+	right: 0.4375rem;
+	bottom: 0.4375rem;
+	width: 2px;
+	content: '';
+}
+
+.rail::before {
+	background: var(--line);
+}
+
+.rail::after {
+	background: var(--accent);
+	transform: scaleY(var(--progress));
+	transform-origin: top;
+}
+
+.rail a {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 0.875rem;
+	text-decoration: none;
+}
+
+.rail-dot {
+	width: 0.875rem;
+	aspect-ratio: 1;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: var(--bg);
+	transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.rail a.active .rail-dot {
+	border-color: var(--accent);
+	background: var(--accent);
+	transform: scale(1.15);
+}
+
+.rail-label {
+	position: absolute;
+	right: 1.75rem;
+	padding: 0.125rem 0.25rem;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font-mono);
+	font-size: 0.6875rem;
+	letter-spacing: 0.04em;
+	opacity: 0;
+	transform: translateX(0.25rem);
+	transition: opacity 160ms ease, transform 160ms ease;
+	white-space: nowrap;
+}
+
+.rail a:hover .rail-label,
+.rail a:focus-visible .rail-label {
+	opacity: 1;
+	transform: translateX(0);
 }
 
 main,
@@ -128,4 +213,21 @@ h6 {
 :focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
+}
+
+@media (max-width: 62.5rem) {
+	.rail {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	.rail,
+	.rail * {
+		transition: none;
+	}
 }

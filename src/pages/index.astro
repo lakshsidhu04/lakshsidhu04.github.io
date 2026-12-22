@@ -3,9 +3,42 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Portfolio" description="A personal portfolio.">
-	<section id="hero">
-		<h1>Hero</h1>
-		<p>Placeholder content for the hero section.</p>
+	<section id="hero" class="hero">
+		<div class="hero-copy">
+			<h1>Lakshdeep Singh</h1>
+			<p class="hero-intro">I build software systems, developer tools, and data-driven applications.</p>
+			<div class="hero-actions">
+				<a class="button button-primary" href="/CV.pdf" download>Download CV</a>
+				<a class="button button-secondary" href="mailto:lakshsidhu098@gmail.com">Email</a>
+			</div>
+		</div>
+
+		<div class="cache-demo">
+			<div class="cache-demo-header">
+				<p class="cache-label">Live LRU cache</p>
+				<button id="cache-pause" class="cache-pause" type="button" aria-pressed="false" aria-controls="cache-grid">Pause</button>
+			</div>
+			<p id="cache-next" class="cache-next">Next access: A fills line 1.</p>
+			<div id="cache-grid" class="cache-grid" aria-hidden="true">
+				<div class="cache-cell empty" data-cache-cell>A</div>
+				<div class="cache-cell empty" data-cache-cell>B</div>
+				<div class="cache-cell empty" data-cache-cell>C</div>
+				<div class="cache-cell empty" data-cache-cell>D</div>
+				<div class="cache-cell empty" data-cache-cell>E</div>
+				<div class="cache-cell empty" data-cache-cell>F</div>
+				<div class="cache-cell empty" data-cache-cell>G</div>
+				<div class="cache-cell empty" data-cache-cell>H</div>
+				<div class="cache-cell empty" data-cache-cell>I</div>
+				<div class="cache-cell empty" data-cache-cell>J</div>
+				<div class="cache-cell empty" data-cache-cell>K</div>
+				<div class="cache-cell empty" data-cache-cell>L</div>
+				<div class="cache-cell empty" data-cache-cell>M</div>
+				<div class="cache-cell empty" data-cache-cell>N</div>
+				<div class="cache-cell empty" data-cache-cell>O</div>
+				<div class="cache-cell empty" data-cache-cell>P</div>
+			</div>
+			<p id="cache-counter" class="cache-counter" aria-live="polite">0 hits · 0 misses</p>
+		</div>
 	</section>
 
 	<section id="projects">
@@ -28,3 +61,411 @@ import Base from '../layouts/Base.astro';
 		<p>Placeholder content for the contact section.</p>
 	</section>
 </Base>
+
+<script>
+	const trace = 'ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOPQBCDEFGHIJKLMNOPAABCDEFGHIJKLMNOPRBCDEFGHIJKLMNOPA'.split('');
+	const lines = Array.from({ length: 16 }, () => ({ tag: null, lastUsed: 0 }));
+	let time = 0;
+	
+	function leastRecentlyUsedIndex() {
+		return lines.reduce(
+			(leastRecentIndex, line, lineIndex) =>
+				line.lastUsed < lines[leastRecentIndex].lastUsed ? lineIndex : leastRecentIndex,
+			0,
+		);
+	}
+
+	function previewAccess(tag) {
+		const existingIndex = lines.findIndex((line) => line.tag === tag);
+		if (existingIndex !== -1) return { hit: true, index: existingIndex };
+
+		const emptyIndex = lines.findIndex((line) => line.tag === null);
+		const index = emptyIndex !== -1 ? emptyIndex : leastRecentlyUsedIndex();
+		return { hit: false, index, evictedTag: lines[index].tag };
+	}
+
+	function access(tag) {
+		time += 1;
+		const existingIndex = lines.findIndex((line) => line.tag === tag);
+
+		if (existingIndex !== -1) {
+			lines[existingIndex].lastUsed = time;
+			return { hit: true, index: existingIndex };
+		}
+
+		const emptyIndex = lines.findIndex((line) => line.tag === null);
+		const index = emptyIndex !== -1 ? emptyIndex : leastRecentlyUsedIndex();
+
+		lines[index] = { tag, lastUsed: time };
+		return { hit: false, index };
+	}
+
+	const hero = document.querySelector('#hero');
+	const cells = [...document.querySelectorAll('[data-cache-cell]')];
+	const counter = document.querySelector('#cache-counter');
+	const nextAccess = document.querySelector('#cache-next');
+	const pauseButton = document.querySelector('#cache-pause');
+	const rail = document.querySelector('.rail');
+	const sectionLinks = [...document.querySelectorAll('[data-section]')];
+	const sections = [...document.querySelectorAll('section[id]')];
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	let traceIndex = 0;
+	let hits = 0;
+	let misses = 0;
+	let timerId;
+	let pendingStepId;
+	let isPaused = false;
+	let heroVisible = false;
+	let lastActiveSection = 'hero';
+	let progressFrame;
+
+	function setActiveSection(sectionId) {
+		if (!sectionId) return;
+
+		sectionLinks.forEach((link) => {
+			const isActive = link.dataset.section === sectionId;
+			link.classList.toggle('active', isActive);
+			if (isActive) {
+				link.setAttribute('aria-current', 'true');
+			} else {
+				link.removeAttribute('aria-current');
+			}
+		});
+		lastActiveSection = sectionId;
+	}
+
+	function updateRailProgress() {
+		progressFrame = undefined;
+		const scrollHeight = document.documentElement.scrollHeight;
+		const maxScroll = scrollHeight - window.innerHeight;
+		const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+		rail.style.setProperty('--progress', String(progress));
+
+		if (window.innerHeight + window.scrollY >= scrollHeight - 2) {
+			setActiveSection(sections.at(-1)?.id);
+		}
+	}
+
+	function requestRailProgress() {
+		if (progressFrame !== undefined) return;
+		progressFrame = window.requestAnimationFrame(updateRailProgress);
+	}
+
+	function render() {
+		cells.forEach((cell, index) => {
+			const line = lines[index];
+			cell.textContent = line.tag ?? '—';
+			cell.classList.toggle('empty', line.tag === null);
+			cell.classList.toggle('filled', line.tag !== null);
+		});
+		counter.textContent = `${hits} hits · ${misses} misses`;
+	}
+
+	function showNextAccess() {
+		const tag = trace[traceIndex];
+		const preview = previewAccess(tag);
+
+		if (preview.hit) {
+			nextAccess.textContent = `Next access: ${tag} is a hit in line ${preview.index + 1}.`;
+		} else if (preview.evictedTag === null) {
+			nextAccess.textContent = `Next access: ${tag} fills line ${preview.index + 1}.`;
+		} else {
+			nextAccess.textContent = `Next eviction: ${preview.evictedTag} → ${tag}.`;
+		}
+	}
+
+	function flash(cell, state) {
+		cell.removeAttribute('data-state');
+		void cell.offsetWidth;
+		cell.dataset.state = state;
+	}
+
+	function step(animate = true) {
+		const tag = trace[traceIndex];
+		const result = access(tag);
+		traceIndex = (traceIndex + 1) % trace.length;
+
+		if (result.hit) {
+			hits += 1;
+		} else {
+			misses += 1;
+		}
+
+		render();
+		if (animate) flash(cells[result.index], result.hit ? 'hit' : 'miss');
+		showNextAccess();
+	}
+
+	function queueStep() {
+		if (pendingStepId !== undefined) return;
+		showNextAccess();
+		pendingStepId = window.setTimeout(() => {
+			pendingStepId = undefined;
+			step();
+		}, 280);
+	}
+
+	function stopTimer() {
+		if (timerId !== undefined) {
+			window.clearInterval(timerId);
+			timerId = undefined;
+		}
+		if (pendingStepId !== undefined) {
+			window.clearTimeout(pendingStepId);
+			pendingStepId = undefined;
+		}
+	}
+
+	function syncTimer() {
+		stopTimer();
+		if (!reduceMotion && !isPaused && heroVisible && !document.hidden) {
+			showNextAccess();
+			timerId = window.setInterval(queueStep, 700);
+		}
+	}
+
+	render();
+	setActiveSection(lastActiveSection);
+	sectionLinks.forEach((link) => {
+		link.addEventListener('click', () => setActiveSection(link.dataset.section));
+	});
+
+	if ('IntersectionObserver' in window) {
+		const sectionObserver = new IntersectionObserver((entries) => {
+			const activeEntry = entries.find((entry) => entry.isIntersecting);
+			if (activeEntry) setActiveSection(activeEntry.target.id);
+		}, { rootMargin: '-40% 0px -55% 0px' });
+		sections.forEach((section) => sectionObserver.observe(section));
+	}
+
+	window.addEventListener('scroll', requestRailProgress, { passive: true });
+	window.addEventListener('resize', requestRailProgress);
+	requestRailProgress();
+
+	if (reduceMotion) {
+		for (let index = 0; index < trace.length; index += 1) step(false);
+		nextAccess.textContent = 'Motion reduced: showing the final cache state.';
+		pauseButton.disabled = true;
+		pauseButton.setAttribute('aria-pressed', 'true');
+		pauseButton.textContent = 'Motion reduced';
+	} else {
+		pauseButton.addEventListener('click', () => {
+			isPaused = !isPaused;
+			pauseButton.setAttribute('aria-pressed', String(isPaused));
+			pauseButton.textContent = isPaused ? 'Resume' : 'Pause';
+			syncTimer();
+		});
+
+		document.addEventListener('visibilitychange', syncTimer);
+
+		if ('IntersectionObserver' in window) {
+			const observer = new IntersectionObserver(([entry]) => {
+				heroVisible = entry.isIntersecting;
+				syncTimer();
+			}, { threshold: 0.1 });
+			observer.observe(hero);
+		} else {
+			heroVisible = true;
+			syncTimer();
+		}
+	}
+</script>
+
+<style>
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.85fr);
+		align-items: center;
+		gap: clamp(2.5rem, 7vw, 7rem);
+		min-height: calc(100svh - 4rem);
+	}
+
+	.hero-copy {
+		max-width: 42rem;
+	}
+
+	.hero h1 {
+		font-size: clamp(3rem, 9vw, 6rem);
+		line-height: 0.86;
+	}
+
+	.hero-intro {
+		max-width: 32rem;
+		margin: 1.5rem 0 0;
+		color: var(--muted);
+		font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+	}
+
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 2rem;
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2.75rem;
+		padding: 0.625rem 1rem;
+		border: 1px solid var(--accent);
+		border-radius: 999px;
+		font-size: 0.9375rem;
+		text-decoration: none;
+	}
+
+	.button-primary {
+		background: var(--accent);
+		color: var(--bg);
+	}
+
+	.button-primary:hover {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--bg);
+	}
+
+	.button-secondary {
+		color: var(--accent);
+	}
+
+	.button-secondary:hover {
+		background: var(--accent);
+		color: var(--bg);
+	}
+
+	.cache-demo {
+		width: min(100%, 27rem);
+		justify-self: end;
+	}
+
+	.cache-demo-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.cache-label,
+	.cache-next,
+	.cache-counter {
+		margin: 0;
+		color: var(--muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.cache-next {
+		min-height: 1.5em;
+		margin: 0 0 0.75rem;
+		padding-left: 0.75rem;
+		border-left: 2px solid var(--line);
+		color: var(--ink);
+	}
+
+	.cache-pause {
+		padding: 0.35rem 0.6rem;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+
+	.cache-pause:hover:not(:disabled) {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+
+	.cache-pause:disabled {
+		cursor: not-allowed;
+		opacity: 0.65;
+	}
+
+	.cache-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.625rem;
+	}
+
+	.cache-cell {
+		display: grid;
+		aspect-ratio: 1;
+		place-items: center;
+		border: 1px solid var(--line);
+		color: var(--ink);
+		font-family: var(--font-mono);
+		font-size: clamp(0.875rem, 2vw, 1.125rem);
+		transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease;
+	}
+
+	.cache-cell.empty {
+		border-style: dashed;
+		color: var(--muted);
+	}
+
+	.cache-cell.filled {
+		border-color: var(--ink);
+	}
+
+	.cache-cell[data-state='hit'] {
+		animation: cache-hit 650ms ease-out;
+	}
+
+	.cache-cell[data-state='miss'] {
+		animation: cache-miss 650ms ease-out;
+	}
+
+	.cache-counter {
+		margin-top: 0.75rem;
+	}
+
+	@keyframes cache-hit {
+		0% {
+			border-color: var(--hit);
+			background: var(--hit);
+			color: var(--bg);
+		}
+		100% {
+			border-color: var(--ink);
+			background: transparent;
+			color: var(--ink);
+		}
+	}
+
+	@keyframes cache-miss {
+		0% {
+			border-color: var(--miss);
+			background: var(--miss);
+			color: var(--bg);
+		}
+		100% {
+			border-color: var(--ink);
+			background: transparent;
+			color: var(--ink);
+		}
+	}
+
+	@media (max-width: 46rem) {
+		.hero {
+			grid-template-columns: 1fr;
+			min-height: auto;
+		}
+
+		.cache-demo {
+			justify-self: start;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cache-cell {
+			transition: none;
+		}
+	}
+</style>
