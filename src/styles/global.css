@@ -1,0 +1,68 @@
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+:root {
+	--bg: #f5f1e8;
+	--ink: #1c1b19;
+	--muted: #6f6b63;
+	--line: #d8d2c6;
+	--accent: #b5422b;
+	--font-serif: 'Instrument Serif', Georgia, serif;
+	--font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #181715;
+		--ink: #f3efe7;
+		--muted: #b4afa5;
+		--line: #3a3732;
+		--accent: #ff8d73;
+		color-scheme: dark;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font-sans);
+	line-height: 1.5;
+}
+
+a {
+	color: inherit;
+	text-decoration-color: var(--accent);
+	text-decoration-thickness: 0.08em;
+	text-underline-offset: 0.16em;
+}
+
+a:hover {
+	color: var(--accent);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: var(--font-serif);
+	font-weight: 400;
+	letter-spacing: -0.025em;
+	line-height: 0.95;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
